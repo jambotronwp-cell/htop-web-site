@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://htop-web-site.jambocheck.com/sitemap.xml

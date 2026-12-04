@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>htop-web — htop in your browser, read-only</title>
+  <meta name="description" content="htop-web shows the processes, CPU, memory, disks and network of a Linux server in the browser, the way htop does in a terminal. Read-only by design. One Docker image, MIT license.">
+  <link rel="canonical" href="https://htop-web-site.jambocheck.com/">
+  <meta property="og:title" content="htop-web — htop in your browser, read-only">
+  <meta property="og:description" content="Processes, CPU, memory, disk I/O and network of a Linux server in the browser. Read-only. One Docker image.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://htop-web-site.jambocheck.com/media/htop-tree.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23121212'/%3E%3Cpath d='M7 25V15M12 25V9M17 25V18M22 25V12M27 25V20' stroke='%2300c2c2' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f7f8; --surface: #ffffff; --text: #0f1419; --muted: #56606b; --line: #e1e6ea;
+      --accent: #008b8b; --accent-strong: #007070; --warn: #b7791f; --code-bg: #121212; --code-text: #d4d4d4;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --radius: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0d0f12; --surface: #15191e; --text: #e6e9ee; --muted: #98a1ad; --line: #252b33;
+        --accent: #22c7c7; --accent-strong: #19a9a9; --warn: #e5c07b; --code-bg: #0a0b0d; }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 var(--font); }
+    a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+    header.top { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px); background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--line); }
+    header.top .wrap { display: flex; align-items: center; gap: 22px; height: 60px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; color: var(--text); font-family: var(--font-mono); }
+    .brand svg { width: 30px; height: 30px; }
+    header.top nav { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
+    header.top nav a { color: var(--muted); font-weight: 600; font-size: 15px; }
+    .hero { padding: 64px 20px 32px; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 40px; align-items: center; }
+    @media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); padding-top: 40px; } header.top nav { display: none; } }
+    .hero h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.08; margin: 0 0 18px; letter-spacing: -.02em; }
+    .hero h1 em { font-style: normal; color: var(--accent); font-family: var(--font-mono); }
+    .hero p.lead { font-size: 20px; color: var(--muted); margin: 0 0 26px; }
+    .btns { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn { display: inline-block; padding: 12px 20px; border-radius: 10px; font-weight: 700; border: 1px solid var(--line); color: var(--text); background: var(--surface); }
+    .btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+    .btn:hover { text-decoration: none; filter: brightness(1.07); }
+    .note { color: var(--muted); font-size: 14px; margin-top: 14px; }
+    .shot { margin: 0; min-width: 0; }
+    .shot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0, 0, 0, .25); background: #121212; }
+    .shot figcaption { margin-top: 10px; font-size: 14px; color: var(--muted); text-align: center; }
+    pre { background: var(--code-bg); color: var(--code-text); border-radius: var(--radius); padding: 18px 20px; overflow-x: auto;
+      font: 14px/1.55 var(--font-mono); margin: 0; }
+    pre .c { color: #7c8a99; } pre .k { color: #22c7c7; } pre .s { color: #e5c07b; }
+    code { font-family: var(--font-mono); font-size: .92em; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+    section { padding: 52px 0; }
+    section h2 { font-size: clamp(26px, 3.4vw, 34px); margin: 0 0 10px; letter-spacing: -.01em; }
+    section p.sub { color: var(--muted); margin: 0 0 28px; font-size: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .grid .card h3 { margin: 0 0 6px; font-size: 18px; }
+    .grid .card p { margin: 0; color: var(--muted); font-size: 16px; }
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    .two > div { min-width: 0; }
+    @media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } }
+    .keys { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+    .keys li { font: 14px var(--font-mono); background: var(--code-bg); color: var(--code-text); border-radius: 6px; padding: 5px 10px; }
+    .keys b { color: #22c7c7; margin-right: 6px; }
+    .ro { border-left: 4px solid var(--accent); }
+    .ro h2 { margin-top: 0; }
+    .warn { border-left: 4px solid var(--warn); }
+    ul.plain { margin: 0; padding-left: 20px; color: var(--muted); }
+    ul.plain li { margin: 4px 0; }
+    footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 15px; }
+    footer .wrap { display: flex; gap: 18px; flex-wrap: wrap; justify-content: space-between; }
+  </style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/htop-web-site/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#121212"/><path d="M7 25V15M12 25V9M17 25V18M22 25V12M27 25V20" stroke="#00c2c2" stroke-width="3" stroke-linecap="round"/></svg>htop-web</a>
+    <nav>
+      <a href="#views">Views</a>
+      <a href="#read-only">Read-only</a>
+      <a href="#install">Install</a>
+      <a href="https://htop-web-demo.jambocheck.com/">Demo</a>
+      <a href="https://github.com/jambotronwp-cell/htop-web">GitHub</a>
+      <a href="https://hub.docker.com/r/jambotron/htop-web">Docker Hub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1><em>htop</em> in your browser</h1>
+      <p class="lead">htop-web shows the processes, CPU, memory, disk I/O and network of a Linux server in a web page — the
+        screen you know from <code>htop</code>, without an SSH session. It only reads: nothing on the page can stop or change a process.</p>
+      <div class="btns">
+        <a class="btn primary" href="https://htop-web-demo.jambocheck.com/">Open the live demo</a>
+        <a class="btn" href="#install">Install in one minute</a>
+      </div>
+      <p class="note">MIT license · one Docker image · Spring Boot + Angular</p>
+    </div>
+    <figure class="shot">
+      <img src="/htop-web-site/media/htop-tree.png" width="1280" height="720" alt="htop-web, htop view: CPU and memory meters, tasks and load average, the process tree with PRI, NI, VIRT, RES, SHR, CPU%, MEM% and TIME+, function keys F1 Help, F3 Search, F4 Filter, F5 Tree, F6 SortBy, F10 Quit">
+      <figcaption>The htop view of the live demo, process tree on (F5).</figcaption>
+    </figure>
+  </div>
+
+  <section id="views">
+    <div class="wrap">
+      <h2>Two views</h2>
+      <p class="sub">Cards for a quick look, the htop screen for the details. Refreshed every second and a half.</p>
+      <div class="two">
+        <figure class="shot">
+          <img src="/htop-web-site/media/monitor.png" width="1280" height="720" loading="lazy" alt="htop-web, Monitor view: CPU usage, memory usage, available memory, CPU cores and system information cards">
+          <figcaption><b>Monitor</b> — CPU, memory, cores, kernel, uptime and load at a glance.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="/htop-web-site/media/htop-io.png" width="1280" height="720" loading="lazy" alt="htop-web, I/O tab: disk read and write per process, disks with usage, network traffic per interface">
+          <figcaption><b>htop · I/O</b> — disk read/write per process, disks, network traffic.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Works like htop</h2>
+      <p class="sub">The same keys, on the keyboard and as buttons at the bottom of the page.</p>
+      <ul class="keys">
+        <li><b>F1</b>Help</li><li><b>F3 /</b>Search</li><li><b>F4 \</b>Filter</li><li><b>F5 T</b>Tree</li>
+        <li><b>F6</b>SortBy</li><li><b>P M</b>CPU · MEM</li><li><b>↑ ↓ J K</b>Select</li><li><b>F10</b>Quit</li>
+      </ul>
+      <div class="grid">
+        <div class="card"><h3>Every process</h3><p>PID, user, PRI, NI, VIRT, RES, SHR, state, CPU%, MEM%, TIME+ and the full command line — sorted by any column.</p></div>
+        <div class="card"><h3>Process tree</h3><p>Children under their parent, as htop draws them. Search jumps to the next match; the filter hides the rest.</p></div>
+        <div class="card"><h3>Disk I/O per process</h3><p>Read and write per second for each process, as htop's DISK READ / DISK WRITE, plus disks and network interfaces.</p></div>
+        <div class="card"><h3>CPU as htop counts it</h3><p>Sampled in the background every 1.5 s; 100% is one core busy, guest time is not counted twice.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="read-only">
+    <div class="wrap">
+      <div class="card ro">
+        <h2>Read-only by design</h2>
+        <p>htop-web has no Kill, no Nice and no Setup. Not hidden, not disabled — the server has no API that stops, kills or
+          renices a process, and the container runs read-only with every capability dropped. You can open it to a colleague
+          without handing over a root shell.</p>
+      </div>
+      <div class="card warn" style="margin-top:16px">
+        <h3 style="margin-top:0">It still shows a lot</h3>
+        <p style="margin:0 0 8px">To see the host, htop-web reads its <code>/proc</code>: every process and every command line, arguments included.
+          There is no login built in. So:</p>
+        <ul class="plain">
+          <li>keep the port on <code>127.0.0.1</code> (the compose below does), or</li>
+          <li>put a reverse proxy with a login and HTTPS in front of it before opening it to a network.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Install</h2>
+      <p class="sub">One container on the server you want to watch. Save this as <code>docker-compose.yml</code>, run <code>docker compose up -d</code>,
+        open <code>http://127.0.0.1:8088</code>.</p>
+      <div class="two">
+<pre><span class="k">services:</span>
+  <span class="k">htop-web:</span>
+    image: <span class="s">jambotron/htop-web:latest</span>
+    restart: unless-stopped
+    <span class="c"># the processes of the host, not only of this container</span>
+    pid: host
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
+      - /jna:exec,nosuid,size=16m
+    environment:
+      JAVA_TOOL_OPTIONS: "-Djna.tmpdir=/jna"
+    <span class="c"># only on this machine: a proxy with a login in front</span>
+    ports:
+      - "127.0.0.1:8088:8080"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /etc/hostname:/host/etc/hostname:ro
+      - /etc/os-release:/host/etc/os-release:ro
+      - /etc/passwd:/host/etc/passwd:ro</pre>
+        <div>
+          <div class="card">
+            <h3 style="margin-top:0">What the mounts are for</h3>
+            <ul class="plain">
+              <li><code>/proc</code>, <code>/sys</code> — processes, CPU, memory, disks, network (read-only).</li>
+              <li><code>/etc/passwd</code> — user names instead of uids.</li>
+              <li><code>/etc/hostname</code>, <code>/etc/os-release</code> — the name and system of the server.</li>
+              <li><code>pid: host</code> — without it you see only the container itself, as in the demo.</li>
+            </ul>
+            <p class="note">The full file, with the folders whose disk usage it reports, is
+              <a href="https://github.com/jambotronwp-cell/htop-web/blob/main/docker-compose.standalone.yml">docker-compose.standalone.yml</a>.</p>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <h3 style="margin-top:0">About the demo</h3>
+            <p style="margin:0;color:var(--muted)">The <a href="https://htop-web-demo.jambocheck.com/">live demo</a> mounts nothing of its host and has no
+              <code>pid: host</code>: it shows only its own processes — htop-web itself and a small workload that keeps the CPU and the disk busy.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="card">
+        <h2 style="margin-top:0">Part of Jambotron</h2>
+        <p style="margin:0">htop-web is made by <a href="https://jambotron.com">Jambotron</a>, next to
+          <a href="https://synth-mail.com">Synth Mail</a> and <a href="https://jammonic.com">Jammonic</a>. The demo runs as a Jambotron project.
+          Outside Jambotron it is just a container — use it anywhere.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>htop-web · MIT license · by <a href="https://jambotron.com">Jambotron</a></span>
+    <span><a href="https://htop-web-demo.jambocheck.com/">Demo</a> · <a href="https://github.com/jambotronwp-cell/htop-web">GitHub</a> · <a href="https://hub.docker.com/r/jambotron/htop-web">Docker Hub</a></span>
+  </div>
+</footer>
+</body>
+</html>
